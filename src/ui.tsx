@@ -1,14 +1,26 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import type { ReactNode } from 'react';
 import {
-  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
-  type TextInputProps,
+  DynamicColorIOS, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  type ColorValue, type TextInputProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatDate, formatTime, nearestDay } from './scoring';
 
+// shortcut: Android always gets the light colours, add a themed equivalent when Android is supported.
+const themed = (light: string, dark: string): ColorValue => (Platform.OS === 'ios' ? DynamicColorIOS({ light, dark }) : light);
+
 export const colors = {
-  paper: '#FDF3E7', card: '#FFFFFF', ink: '#1A1A1A', muted: '#5F5A54', line: '#CDBFAE', accent: '#14532D', danger: '#A61B1B',
+  paper: themed('#FDF3E7', '#141311'),
+  card: themed('#FFFFFF', '#23211E'),
+  ink: themed('#1A1A1A', '#F4EFE8'),
+  muted: themed('#5F5A54', '#B5ADA3'),
+  line: themed('#CDBFAE', '#4A453E'),
+  accent: themed('#14532D', '#7CCB98'),
+  danger: themed('#A61B1B', '#FF9A90'),
+  extra: themed('#FBE3B5', '#5A4316'),
+  /** Text on top of ink, accent or danger. */
+  onFill: themed('#FFFFFF', '#141311'),
 };
 
 /** Whole number typed by the user, or null if it is not one. */
@@ -36,7 +48,7 @@ export function Button({ label, onPress, kind = 'primary', disabled, grow }: But
         (pressed || disabled) && { opacity: 0.45 },
       ]}
     >
-      <Text style={[s.buttonText, kind === 'primary' && { color: '#FFF' }, kind === 'danger' && { color: colors.danger }]}>
+      <Text style={[s.buttonText, kind === 'primary' && { color: colors.onFill }, kind === 'danger' && { color: colors.danger }]}>
         {label}
       </Text>
     </Pressable>
@@ -75,7 +87,7 @@ export function Choice<T extends string | number>({ label, options, value, onCha
               onPress={() => onChange(o.value)}
               style={[s.chip, selected && s.primary]}
             >
-              <Text style={[s.chipText, selected && { color: '#FFF' }]}>{o.label}</Text>
+              <Text style={[s.chipText, selected && { color: colors.onFill }]}>{o.label}</Text>
             </Pressable>
           );
         })}
@@ -94,7 +106,7 @@ export function When({ label, mode, value, onChange }: WhenProps) {
     const text = mode === 'time' ? formatTime(value) : formatDate(value);
     return <Button kind="plain" label={text} onPress={() => DateTimePickerAndroid.open(props)} />;
   }
-  return <DateTimePicker {...props} display="compact" accentColor={colors.accent} accessibilityLabel={label} />;
+  return <DateTimePicker {...props} display="compact" accentColor="#2E8B57" accessibilityLabel={label} />;
 }
 
 type StampProps = { label: string; value: number | null; onChange: (value: number | null) => void };

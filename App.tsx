@@ -66,7 +66,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <SafeAreaView style={s.screen}>
         {screen.name === 'new' && <Setup onSave={saveAndOpen} onCancel={back} />}
         {screen.name === 'details' && match && <Setup match={match} onSave={saveAndOpen} onCancel={back} />}

@@ -3,7 +3,7 @@ import {
   batting, bowling, extrasText, formatTime, minutesSincePrevious, overBalls, overTotals, wickets,
   type Innings,
 } from './scoring';
-import { Button, colors, Stamp } from './ui';
+import { Button, Choice, colors, Field, Stamp } from './ui';
 
 type Props = {
   inn: Innings;
@@ -15,6 +15,8 @@ type Props = {
   onShare: () => void;
 };
 
+const breakReasons = ['Drinks', 'Rain', 'Bad light', 'Injury'].map((r) => ({ value: r, label: r }));
+
 /** The full scorecard. Everything on it can be tapped to correct it. */
 export function Card({ inn, onChange, onLimits, onOver, onName, onDetails, onShare }: Props) {
   const totals = overTotals(inn);
@@ -23,7 +25,7 @@ export function Card({ inn, onChange, onLimits, onOver, onName, onDetails, onSha
   const penalties = inn.penaltyBefore + inn.penaltyAfter;
 
   return (
-    <ScrollView contentContainerStyle={s.page}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
       <View style={s.row}>
         <Button grow kind="plain" label="Match details" onPress={onDetails} />
         <Button grow kind="plain" label="Share" onPress={onShare} />
@@ -37,6 +39,9 @@ export function Card({ inn, onChange, onLimits, onOver, onName, onDetails, onSha
             onChange({ breaks: inn.breaks.map((x, j) => (j === i ? { ...x, ...change } : x)) }, `${key}${i}`);
           return (
             <View key={i} style={s.breakRow}>
+              <Text accessibilityRole="header" style={s.strong}>Break {i + 1}{b.reason?.trim() ? `: ${b.reason.trim()}` : ''}</Text>
+              <Choice label={`Break ${i + 1} reason`} options={breakReasons} value={b.reason ?? null} onChange={(reason) => set({ reason }, 'breakReason')} />
+              <Field label="Or type a reason" value={b.reason ?? ''} onChangeText={(reason) => set({ reason }, 'breakReason')} returnKeyType="done" />
               <Stamp label={`Break ${i + 1} start`} value={b.start} onChange={(start) => set({ start }, 'breakStart')} />
               <Stamp label={`Break ${i + 1} end`} value={b.end} onChange={(end) => set({ end }, 'breakEnd')} />
               <Button kind="danger" label={`Remove break ${i + 1}`} onPress={() => onChange({ breaks: inn.breaks.filter((_, j) => j !== i) })} />
@@ -152,7 +157,7 @@ const s = StyleSheet.create({
   body: { fontSize: 16, color: colors.ink },
   strong: { fontSize: 17, fontWeight: '700', color: colors.ink },
   small: { fontSize: 13, color: colors.muted },
-  breakRow: { gap: 4, paddingVertical: 8, borderTopWidth: 1, borderColor: colors.line },
+  breakRow: { gap: 8, paddingVertical: 8, borderTopWidth: 1, borderColor: colors.line },
   grid: { flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, borderLeftWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
   cell: { width: '20%', minHeight: 56, padding: 5, borderRightWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
   cellText: { fontSize: 20, fontWeight: '700', textAlign: 'center', color: colors.ink },

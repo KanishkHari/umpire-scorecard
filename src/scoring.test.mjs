@@ -218,6 +218,12 @@ test('matches saved by the first version open with the same scores', () => {
   assert.deepEqual([score(on), oversText(on)], [18, '2.4']);
 });
 
+test('summary names the reason for a break', () => {
+  const m = match();
+  m.innings[0] = { ...ready(), start: 1, breaks: [{ start: null, end: null, reason: 'Rain ' }, { start: null, end: null }] };
+  assert.match(summary(m), /Break \(Rain\) – to –\nBreak – to –/);
+});
+
 test('summary', () => {
   const m = match();
   m.innings[0] = endOver(out(bowl(setBowler(ready(), 0), '. nb+4 wd 2b . .'), 'bowled'));

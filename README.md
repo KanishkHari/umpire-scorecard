@@ -22,13 +22,15 @@ Nothing is published live: matches stay on the phone unless you share them.
 ## Features
 
 - **Ball by ball.** One tap per ball. The total, the balls left in the over, the batters and the bowler all update at once.
+- **Vibration.** The scoring buttons feel different, so you can tell them apart without looking: a firm tap for a ball recorded, a light tick when there is more to choose, and separate patterns for **Out**, **End over** and **Undo**.
 - **Extras.** Wides and no balls add a run and extend the over. Byes and leg byes count as balls but are not charged to the bowler.
 - **Free hits.** A reminder appears after a no ball and stays through any wides or further no balls. Only the dismissals allowed on a free hit are offered. It can be switched off for a match.
 - **Wickets.** Record how each batter was out, the fielder and any completed runs. The time is taken when you tap **Out**, and a timer shows how long ago the last wicket fell.
 - **Batters and bowlers.** The app follows the strike, and keeps runs and balls for batters and overs, maidens, runs and wickets for bowlers.
 - **The less common things.** 5-run penalties to either side, batters retiring or timed out, and two bowlers sharing an over.
 - **Any match length.** Set the overs per innings, and change them mid-match if play is shortened. The maximum per bowler defaults to a fifth of the overs, rounded up.
-- **Match times.** The start is recorded on the first ball. Record the finish and any breaks with one tap, and edit any of them.
+- **Match times.** The start is recorded on the first ball. Record the finish and any breaks with one tap, and edit any of them. Each break can have a reason, such as rain or drinks.
+- **Dark mode.** Follows the phone's light or dark setting.
 - **Undo and corrections.** Undo recent changes, or tap any over to change, add or delete a ball. Later totals update themselves.
 - **Warnings, not blocks.** The app flags a bowler over their limit or bowling consecutive overs, but the umpire decides.
 - **Works offline.** Matches are saved on the phone after every change. There are no accounts and no server.
@@ -182,7 +184,7 @@ Each match is saved as JSON under the key `match:<id>`, using `expo-sqlite`'s ke
       "penaltyAfter": 0,
       "start": 1767000000000, // null until the first ball
       "finish": null,
-      "breaks": [{ "start": 1767001800000, "end": null }]
+      "breaks": [{ "start": 1767001800000, "end": null, "reason": "Rain" }] // reason is optional
     }
     // the second innings has the same structure
   ]
@@ -229,10 +231,14 @@ The tests cover the scoring rules. The screens have no automated tests, so check
 - The app does not work out the target or the result.
 - Undo history clears when you leave the scorecard.
 - The wicket timer does not sound an alert, because time limits vary between competitions.
+- Dark mode is iPhone only for now.
 - Android has not been tested. The code is meant to support it, but nobody has run it there yet.
 - The app icon is still Expo's default.
 
 ## Troubleshooting
+
+**The buttons do not vibrate**
+iPhones turn vibration off in Low Power Mode. Also check that **System Haptics** is on under **Settings → Sounds & Haptics**. The simulator never vibrates.
 
 **"Could not connect to development server"**
 Run `npx expo start` in the project folder, then reopen the app. The Release version does not need the server.

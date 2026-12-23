@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
@@ -21,6 +22,15 @@ type Props = {
   onBall: (index: number) => void;
 };
 
+/** Each kind of press feels different, so the umpire can tell them apart without looking. */
+const feel = {
+  ball: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy),
+  choice: () => Haptics.selectionAsync(),
+  out: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
+  overEnded: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+  undo: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
+};
+
 const extraNames: Record<Extra, string> = { wide: 'Wide', noball: 'No ball', bye: 'Byes', legbye: 'Leg byes' };
 
 export function ScorePad({ match, inn, other, canUndo, onUndo, onChange, onOut, onMore, onBall }: Props) {
@@ -37,18 +47,24 @@ export function ScorePad({ match, inn, other, canUndo, onUndo, onChange, onOut, 
 
   const record = (kind: BallKind, runs: number, noBall?: boolean) => {
     const ball: Ball = { kind: runs || kind === 'wide' ? kind : 'bat', runs, noBall, bowler, batter: inn.striker };
+    feel.ball();
     onChange(addBall(inn, ball));
     setExtra(null);
   };
   const choose = (next: Extra) => {
+    feel.choice();
     setNoBallFrom('bat');
     setExtra(next);
   };
+  const end = () => {
+    feel.overEnded();
+    onChange(endOver(inn));
+  };
   const finishOver = () => {
-    if (bowled >= 6) return onChange(endOver(inn));
+    if (bowled >= 6) return end();
     Alert.alert('End the over early?', `Only ${bowled} of 6 balls have been bowled. It will still count as an over.`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'End over', onPress: () => onChange(endOver(inn)) },
+      { text: 'End over', onPress: end },
     ]);
   };
 
@@ -76,7 +92,7 @@ export function ScorePad({ match, inn, other, canUndo, onUndo, onChange, onOut, 
                 onPress={() => onBall(i)}
                 style={[s.ball, b.wicket ? s.ballWicket : (b.kind !== 'bat' || b.noBall) && s.ballExtra]}
               >
-                <Text style={[s.ballText, b.wicket && { color: '#FFF' }]}>{ballLabel(b)}</Text>
+                <Text style={[s.ballText, b.wicket && { color: colors.onFill }]}>{ballLabel(b)}</Text>
               </Pressable>
             ))}
           </View>
@@ -119,7 +135,7 @@ export function ScorePad({ match, inn, other, canUndo, onUndo, onChange, onOut, 
                 {extra === 'noball' && (
                   <View style={s.keys}>
                     {([['bat', 'Off the bat'], ['bye', 'Byes'], ['legbye', 'Leg byes']] as const).map(([kind, label]) => (
-                      <Key key={kind} label={label} selected={noBallFrom === kind} wide onPress={() => setNoBallFrom(kind)} />
+                      <Key key={kind} label={label} selected={noBallFrom === kind} wide onPress={() => { feel.choice(); setNoBallFrom(kind); }} />
                     ))}
                   </View>
                 )}
@@ -131,7 +147,7 @@ export function ScorePad({ match, inn, other, canUndo, onUndo, onChange, onOut, 
                       onPress={() => (extra === 'noball' ? record(noBallFrom, n, true) : record(extra, n))}
                     />
                   ))}
-                  <Key label="Back" onPress={() => setExtra(null)} />
+                  <Key label="Back" onPress={() => { feel.choice(); setExtra(null); }} />
                 </View>
               </>
             ) : (
@@ -147,7 +163,7 @@ export function ScorePad({ match, inn, other, canUndo, onUndo, onChange, onOut, 
                   {[1, 2, 3, 4, 5, 6].map((n) => (
                     <Key key={n} label={String(n)} spoken={`${n} ${n === 1 ? 'run' : 'runs'}`} onPress={() => record('bat', n)} />
                   ))}
-                  <Key label="Out" danger onPress={onOut} />
+                  <Key label="Out" danger onPress={() => { feel.out(); onOut(); }} />
                   {(Object.keys(extraNames) as Extra[]).map((e) => (
                     <Key key={e} label={extraNames[e]} small onPress={() => choose(e)} />
                   ))}
@@ -159,8 +175,8 @@ export function ScorePad({ match, inn, other, canUndo, onUndo, onChange, onOut, 
       </ScrollView>
 
       <View style={s.actions}>
-        <Button grow kind="plain" label="Undo" disabled={!canUndo} onPress={onUndo} />
-        <Button grow kind="plain" label="Swap" disabled={inn.batters.length === 0} onPress={() => onChange(swapEnds(inn))} />
+        <Button grow kind="plain" label="Undo" disabled={!canUndo} onPress={() => { feel.undo(); onUndo(); }} />
+        <Button grow kind="plain" label="Swap" disabled={inn.batters.length === 0} onPress={() => { feel.choice(); onChange(swapEnds(inn)); }} />
         <Button grow kind="plain" label="More" disabled={!last} onPress={onMore} />
         <Button grow kind={bowled >= 6 ? 'primary' : 'plain'} label="End over" disabled={!over} onPress={finishOver} />
       </View>
@@ -199,7 +215,7 @@ function Key({ label, spoken, onPress, small, wide, danger, selected }: KeyProps
       onPress={onPress}
       style={({ pressed }) => [s.key, wide && { width: '32%', height: 48 }, selected && s.keyOn, danger && s.keyOut, pressed && { opacity: 0.45 }]}
     >
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[s.keyText, (small || wide) && { fontSize: 16 }, (danger || selected) && { color: '#FFF' }]}>{label}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[s.keyText, (small || wide) && { fontSize: 16 }, (danger || selected) && { color: colors.onFill }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -263,13 +279,13 @@ const s = StyleSheet.create({
   small: { fontSize: 14, color: colors.muted },
   strip: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, minHeight: 40 },
   ball: { minWidth: 38, height: 38, paddingHorizontal: 6, borderRadius: 19, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  ballExtra: { backgroundColor: '#FBE3B5' },
+  ballExtra: { backgroundColor: colors.extra },
   ballWicket: { backgroundColor: colors.danger, borderColor: colors.danger },
   ballText: { fontSize: 15, fontWeight: '700', color: colors.ink },
   message: { fontSize: 16, color: colors.ink },
   notice: { fontSize: 17, fontWeight: '600', color: colors.accent },
   status: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 34 }, // fixed, so the pad never moves
-  freeHit: { fontSize: 18, fontWeight: '800', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 8, overflow: 'hidden', color: '#FFF', backgroundColor: colors.danger },
+  freeHit: { fontSize: 18, fontWeight: '800', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 8, overflow: 'hidden', color: colors.onFill, backgroundColor: colors.danger },
   keys: { flexDirection: 'row', flexWrap: 'wrap', gap: '2%', rowGap: 8 },
   key: { width: '23.5%', height: 66, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   keyOn: { backgroundColor: colors.accent, borderColor: colors.accent },

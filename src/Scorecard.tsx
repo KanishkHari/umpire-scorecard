@@ -162,7 +162,7 @@ export function Scorecard({ match, onChange, onBack, onEditSetup }: Props) {
 function Tab({ label, selected, grow, onPress }: { label: string; selected: boolean; grow?: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="tab" accessibilityState={{ selected }} onPress={onPress} style={[s.tab, grow && { flex: 1 }, selected && s.tabOn]}>
-      <Text numberOfLines={1} style={[s.tabText, selected && { color: '#FFF' }]}>{label}</Text>
+      <Text numberOfLines={1} style={[s.tabText, selected && { color: colors.onFill }]}>{label}</Text>
     </Pressable>
   );
 }

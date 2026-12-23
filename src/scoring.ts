@@ -33,7 +33,7 @@ export type Ball = {
 /** `bowler` is whoever is bowling now; each ball keeps its own, so an over can be shared. */
 export type Over = { bowler: number | null; balls: Ball[]; done: boolean };
 
-export type Break = { start: number | null; end: number | null };
+export type Break = { start: number | null; end: number | null; reason?: string };
 
 export type Innings = {
   batting: 0 | 1;
@@ -456,7 +456,7 @@ export function summary(match: Match): string {
       '',
       `${teams[inn.batting]}: ${score(inn)} for ${fell.length} in ${oversText(inn)} overs (max ${inn.maxOvers})`,
       `Start ${formatTime(inn.start)}, finish ${formatTime(inn.finish)}`,
-      ...inn.breaks.map((b) => `Break ${formatTime(b.start)} to ${formatTime(b.end)}`),
+      ...inn.breaks.map((b) => `Break${b.reason?.trim() ? ` (${b.reason.trim()})` : ''} ${formatTime(b.start)} to ${formatTime(b.end)}`),
     );
     if (inn.batters.length) lines.push('', 'Batting:');
     inn.batters.forEach((name, i) => {
