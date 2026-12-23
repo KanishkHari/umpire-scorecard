@@ -1,8 +1,8 @@
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import Storage from 'expo-sqlite/kv-store';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Alert, Appearance, BackHandler, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Alert, Appearance, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Scorecard } from './src/Scorecard';
 import { Setup } from './src/Setup';
@@ -12,6 +12,8 @@ import { Button, Choice, makeStyles } from './src/ui';
 type Screen = { name: 'list' | 'new' } | { name: 'card' | 'details'; id: string };
 
 const PREFIX = 'match:';
+// Folder that Export opens first on Android. Downloads is no good: Android refuses access to it.
+const DOCUMENTS = 'content://com.android.externalstorage.documents/document/primary%3ADocuments';
 
 const loadMatches = (): Match[] =>
   Storage.getAllKeysSync()
@@ -71,15 +73,23 @@ export default function App() {
       },
     ]);
 
-  // shortcut: iOS only, Android's Share cannot send files; add expo-sharing for the Android version
   const exportAll = async () => {
     try {
       const day = new Date().toLocaleDateString('en-CA'); // 2026-12-31
-      const file = new File(Paths.cache, `Umpire Scorecard ${day}.json`);
+      const name = `Umpire Scorecard ${day}.json`;
+      // Android's share menu has no way to save to the phone, so ask for a folder instead.
+      if (Platform.OS === 'android') {
+        const folder = await Directory.pickDirectoryAsync(DOCUMENTS);
+        const saved = folder.createFile(name, 'application/json');
+        saved.writeSync(writeBackup(matches));
+        return Alert.alert('Export finished', `Saved as ${saved.name}.`);
+      }
+      const file = new File(Paths.cache, name);
       file.create({ overwrite: true });
       file.writeSync(writeBackup(matches));
       await Share.share({ url: file.uri });
     } catch (error) {
+      if ((error as { code?: string }).code === 'ERR_PICKER_CANCELLED') return;
       Alert.alert('Not exported', String(error));
     }
   };
@@ -138,42 +148,45 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar style="auto" />
       <SafeAreaView style={s.screen}>
-        {screen.name === 'new' && <Setup onSave={saveAndOpen} onCancel={back} />}
-        {screen.name === 'details' && match && <Setup match={match} onSave={saveAndOpen} onCancel={back} />}
-        {screen.name === 'card' && match && (
-          <Scorecard match={match} onChange={save} onBack={back} onEditSetup={() => setScreen({ name: 'details', id: match.id })} />
-        )}
-        {screen.name === 'list' && (
-          <ScrollView contentContainerStyle={s.page}>
-            <Text accessibilityRole="header" style={s.title}>Umpire Scorecard</Text>
-            <Button label="New match" onPress={() => setScreen({ name: 'new' })} />
-            {matches.length === 0 && <Text style={s.body}>No matches yet. They are saved on this phone only.</Text>}
-            {[...matches].sort((a, b) => b.date - a.date).map((m) => (
-              <View key={m.id} style={s.card}>
-                <Pressable accessibilityRole="button" onPress={() => setScreen({ name: 'card', id: m.id })} style={{ flex: 1, gap: 3 }}>
-                  <Text style={s.teams}>{m.teams[0]} vs {m.teams[1]}</Text>
-                  <Text style={s.muted}>{formatDate(m.date)}</Text>
-                  {m.innings.map((inn, i) => (
-                    <Text key={i} style={s.body}>
-                      {m.teams[inn.batting]}: {score(inn)} for {wickets(inn).length} in {oversText(inn)}
-                    </Text>
-                  ))}
-                </Pressable>
-                <Button kind="danger" label="Delete" onPress={() => remove(m)} />
+        {/* iPhone lists already move for the keyboard with automaticallyAdjustKeyboardInsets */}
+        <KeyboardAvoidingView enabled={Platform.OS === 'android'} behavior="padding" style={{ flex: 1 }}>
+          {screen.name === 'new' && <Setup onSave={saveAndOpen} onCancel={back} />}
+          {screen.name === 'details' && match && <Setup match={match} onSave={saveAndOpen} onCancel={back} />}
+          {screen.name === 'card' && match && (
+            <Scorecard match={match} onChange={save} onBack={back} onEditSetup={() => setScreen({ name: 'details', id: match.id })} />
+          )}
+          {screen.name === 'list' && (
+            <ScrollView contentContainerStyle={s.page}>
+              <Text accessibilityRole="header" style={s.title}>Umpire Scorecard</Text>
+              <Button label="New match" onPress={() => setScreen({ name: 'new' })} />
+              {matches.length === 0 && <Text style={s.body}>No matches yet. They are saved on this phone only.</Text>}
+              {[...matches].sort((a, b) => b.date - a.date).map((m) => (
+                <View key={m.id} style={s.card}>
+                  <Pressable accessibilityRole="button" onPress={() => setScreen({ name: 'card', id: m.id })} style={{ flex: 1, gap: 3 }}>
+                    <Text style={s.teams}>{m.teams[0]} vs {m.teams[1]}</Text>
+                    <Text style={s.muted}>{formatDate(m.date)}</Text>
+                    {m.innings.map((inn, i) => (
+                      <Text key={i} style={s.body}>
+                        {m.teams[inn.batting]}: {score(inn)} for {wickets(inn).length} in {oversText(inn)}
+                      </Text>
+                    ))}
+                  </Pressable>
+                  <Button kind="danger" label="Delete" onPress={() => remove(m)} />
+                </View>
+              ))}
+              <View style={s.files}>
+                <Button grow kind="plain" label="Export all" disabled={matches.length === 0} onPress={exportAll} />
+                <Button grow kind="plain" label="Import" onPress={importFile} />
               </View>
-            ))}
-            <View style={s.files}>
-              <Button grow kind="plain" label="Export all" disabled={matches.length === 0} onPress={exportAll} />
-              <Button grow kind="plain" label="Import" onPress={importFile} />
-            </View>
-            <Choice
-              label="Appearance"
-              options={[{ value: 'unspecified', label: 'Phone setting' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]}
-              value={theme}
-              onChange={changeTheme}
-            />
-          </ScrollView>
-        )}
+              <Choice
+                label="Appearance"
+                options={[{ value: 'unspecified', label: 'Phone setting' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]}
+                value={theme}
+                onChange={changeTheme}
+              />
+            </ScrollView>
+          )}
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </SafeAreaProvider>
   );

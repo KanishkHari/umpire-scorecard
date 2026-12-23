@@ -12,6 +12,8 @@
       "appleTeamId": "84CH77D2HP"
     },
     "android": {
+      "package": "com.umpirescorecard.app",
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",

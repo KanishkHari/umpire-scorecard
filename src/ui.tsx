@@ -158,7 +158,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   const insets = useSafeAreaInsets();
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView accessibilityViewIsModal behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.backdrop, { paddingTop: insets.top }]}>
+      <KeyboardAvoidingView accessibilityViewIsModal behavior="padding" style={[s.backdrop, { paddingTop: insets.top }]}>
         <View style={s.sheet}>
           <View style={s.stamp}>
             <Text accessibilityRole="header" style={s.title}>{title}</Text>

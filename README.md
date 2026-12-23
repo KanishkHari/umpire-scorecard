@@ -13,6 +13,7 @@ Nothing is published live: matches stay on the phone unless you share them.
 - [Setup](#setup)
 - [Running it](#running-it)
 - [Installing on an iPhone](#installing-on-an-iphone)
+- [Installing on an Android phone](#installing-on-an-android-phone)
 - [Project layout](#project-layout)
 - [How it works](#how-it-works)
 - [Testing](#testing)
@@ -34,7 +35,7 @@ Nothing is published live: matches stay on the phone unless you share them.
 - **Undo and corrections.** Undo recent changes, or tap any over to change, add or delete a ball. Later totals update themselves.
 - **Warnings, not blocks.** The app flags a bowler over their limit or bowling consecutive overs, but the umpire decides.
 - **Works offline.** Matches are saved on the phone after every change. There are no accounts and no server.
-- **Export and import.** **Export all** saves every match to one file you can keep in Files, AirDrop or email. **Import** adds the matches from that file, and asks before replacing any that differ.
+- **Export and import.** **Export all** saves every match to one file. On iPhone you choose where to send it, and on Android you choose a folder on the phone. **Import** adds the matches from that file, and asks before replacing any that differ.
 - **Sharing.** Send the scorecard as text through the phone's share menu.
 
 ## Using the app
@@ -75,6 +76,7 @@ You need:
 
 - Node 22.13 or later in the 22 series, or 24.3 or later in the 24 series
 - for iPhone builds: a Mac with Xcode, and [CocoaPods](https://cocoapods.org) (`brew install cocoapods`)
+- for Android builds: Java 17 (`brew install openjdk@17`) and the Android SDK, from Android Studio or its command-line tools
 
 ```bash
 git clone https://github.com/KanishkHari/umpire-scorecard.git
@@ -82,13 +84,17 @@ cd umpire-scorecard
 npm install
 ```
 
-The `ios` folder is generated, so it is not in the repo. Create it with:
+The `ios` and `android` folders are generated, so they are not in the repo. Create the one you need with:
 
 ```bash
 npx expo prebuild --platform ios
 ```
 
-**Do not keep changes only in the `ios` folder.** It is ignored by Git and can be regenerated at any time. Put native settings in `app.json` instead.
+```bash
+npx expo prebuild --platform android
+```
+
+**Do not keep changes only in those folders.** They are ignored by Git and can be regenerated at any time. Put native settings in `app.json` instead.
 
 ## Running it
 
@@ -104,6 +110,20 @@ After that first build, you only need the server. Edits to the code then appear 
 
 ```bash
 npx expo start
+```
+
+### On Android
+
+Tell the build where Java and the SDK are. These are the Homebrew and default locations on a Mac:
+
+```bash
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home ANDROID_HOME=$HOME/Library/Android/sdk
+```
+
+Then start an emulator, or connect a phone with USB debugging on, and run:
+
+```bash
+npm run android
 ```
 
 ### From Xcode
@@ -129,6 +149,28 @@ This installs a standalone version that works without your Mac. The iPhone needs
 7. If the phone blocks the app, go to **Settings → General → VPN & Device Management**, tap your Apple ID and choose **Trust**.
 
 With a free Apple account, the app stops opening after 7 days. Install it again over the top to renew it. **Do not delete the app first: that deletes your saved matches.**
+
+## Installing on an Android phone
+
+1. On the phone, open **Settings → About phone** and tap **Build number** seven times. Then turn on **USB debugging** in **Developer options**.
+2. Connect the phone by cable and allow USB debugging when it asks.
+3. Set `JAVA_HOME` and `ANDROID_HOME` as above, then run:
+
+```bash
+npx expo run:android --variant release
+```
+
+To give the app to someone else, build one installer file and send it to them. They open it on their phone and allow the install, with no computer needed:
+
+```bash
+(cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a)
+```
+
+The file is `android/app/build/outputs/apk/release/app-release.apk`. It needs Android 7 or later.
+
+This version works without your Mac and does not expire. It is signed with a test key, which is fine for your own phones but not for the Play Store. An app signed with a different key cannot install over it, so export your matches before switching.
+
+Android's automatic backup to Google is turned off, so matches stay on the phone.
 
 ## Project layout
 
@@ -226,14 +268,13 @@ The tests cover the scoring rules. The screens have no automated tests, so check
 ## Known limits
 
 - Matches exist only on the phone. Deleting the app or losing the phone loses any you have not exported.
-- Export is iPhone only for now.
 - After a run out or a catch, check who is on strike. The app cannot know whether the batters crossed, so use **Swap** if it is wrong.
 - Correcting an earlier ball does not change who is on strike now, or who faced the balls after it.
 - An over shared by two bowlers counts as one of each bowler's allowed overs.
 - The app does not work out the target or the result.
 - Undo history clears when you leave the scorecard.
 - The wicket timer does not sound an alert, because time limits vary between competitions.
-- Android has not been tested. The code is meant to support it, but nobody has run it there yet.
+- On Android, the app has only been tested on an Android 16 emulator so far.
 - The app icon is still Expo's default.
 
 ## Troubleshooting

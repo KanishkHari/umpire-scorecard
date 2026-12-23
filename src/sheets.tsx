@@ -118,7 +118,7 @@ export function BallForm({ match, inn, over, index, ball, isWicket, onSave, onDe
 function TimeRow({ value, onChange }: { value: number; onChange: (value: number) => void }) {
   const { s } = useStyles();
   return (
-    <View style={s.row}>
+    <View style={[s.row, { alignItems: 'center' }]}>
       <Text style={[s.strong, { flex: 1 }]}>Time</Text>
       <When label="Time of wicket" mode="time" value={value} onChange={onChange} />
     </View>
