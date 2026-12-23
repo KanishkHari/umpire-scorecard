@@ -32,7 +32,7 @@ export function Button({ label, onPress, kind = 'primary', disabled, grow }: But
       style={({ pressed }) => [
         s.button,
         kind === 'primary' && s.primary,
-        grow && { flex: 1 },
+        grow && { flex: 1, paddingHorizontal: 6 },
         (pressed || disabled) && { opacity: 0.45 },
       ]}
     >
@@ -122,7 +122,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   const insets = useSafeAreaInsets();
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.backdrop, { paddingTop: insets.top }]}>
+      <KeyboardAvoidingView accessibilityViewIsModal behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.backdrop, { paddingTop: insets.top }]}>
         <View style={s.sheet}>
           <View style={s.stamp}>
             <Text accessibilityRole="header" style={s.title}>{title}</Text>

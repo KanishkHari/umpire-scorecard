@@ -13,6 +13,7 @@ export function Setup({ match, onSave, onCancel }: Props) {
   const [limitText, setLimitText] = useState<string | null>(null); // null until changed from the default
   const [tossWonBy, setTossWonBy] = useState<0 | 1 | null>(match?.tossWonBy ?? null);
   const [elected, setElected] = useState<'bat' | 'bowl' | null>(match?.elected ?? null);
+  const [freeHits, setFreeHits] = useState(match?.freeHits ?? true);
 
   const overs = parseWhole(oversText);
   const limit = limitText === null ? overs && defaultMaxPerBowler(overs) : parseWhole(limitText);
@@ -22,7 +23,7 @@ export function Setup({ match, onSave, onCancel }: Props) {
 
   const save = () => {
     if (!ready) return;
-    const setup = { teams: [a, b] as [string, string], date, tossWonBy, elected };
+    const setup = { teams: [a, b] as [string, string], date, tossWonBy, elected, freeHits };
     onSave(match ? editSetup(match, setup) : newMatch(String(Date.now()), setup, overs, limit));
   };
 
@@ -59,6 +60,12 @@ export function Setup({ match, onSave, onCancel }: Props) {
         options={[{ value: 'bat', label: 'Bat' }, { value: 'bowl', label: 'Bowl' }]}
         value={elected}
         onChange={(v) => setElected(v as 'bat' | 'bowl')}
+      />
+      <Choice
+        label="Free hit after a no ball"
+        options={[{ value: 1, label: 'Yes' }, { value: 0, label: 'No' }]}
+        value={freeHits ? 1 : 0}
+        onChange={(v) => setFreeHits(v === 1)}
       />
       {!ready && <Text style={s.label}>Enter both teams, the overs and the toss to continue.</Text>}
       <Button label={match ? 'Save' : 'Start match'} disabled={!ready} onPress={save} />

@@ -1,10 +1,10 @@
 # Umpire Scorecard
 
-A phone app that replaces the paper and pencil an on-field cricket umpire carries. It tracks who bowled which overs, the score after each over, and when each wicket fell.
+A phone app that replaces the paper and pencil an on-field cricket umpire carries. Tap what happens on each ball, and the app keeps the score, the over, the batters, the bowlers and the fall of wickets.
 
-It is not a full scorebook: there are no batter statistics or ball-by-ball records, and nothing is published live.
+Nothing is published live: matches stay on the phone unless you share them.
 
-<img src="docs/scorecard.png" alt="Scorecard screen showing 9 for 1 in 1.3 of 10 overs, the time since the last wicket, the over grid, a bowler's overs and the fall of wickets" width="300">
+<img src="docs/scorecard.png" alt="Scoring screen showing 18 for 2 in 1.1 of 2 overs, the time since the last wicket, both batters, the bowler, the balls of the over and the scoring pad" width="300">
 
 ## Contents
 
@@ -21,38 +21,50 @@ It is not a full scorebook: there are no batter statistics or ball-by-ball recor
 
 ## Features
 
-- **Any match length.** Set the overs per innings, and change them mid-match if play is shortened.
-- **Bowler limits.** The maximum per bowler defaults to a fifth of the overs, rounded up, and can be changed.
-- **Overs by bowler.** See how many bowlers were used, which overs each bowled and the runs from each.
-- **Fall of wickets.** Each wicket records the score, over, ball and time, plus the minutes since the previous one. A timer shows how long ago the last wicket fell.
-- **Match times.** Record the start, finish and any number of breaks with one tap, then edit them if needed.
-- **Warnings, not blocks.** The app flags entries that look wrong, but the umpire can always save them.
-- **Undo and editing.** Undo recent changes, or tap an over, wicket, bowler or time to correct it.
+- **Ball by ball.** One tap per ball. The total, the balls left in the over, the batters and the bowler all update at once.
+- **Extras.** Wides and no balls add a run and extend the over. Byes and leg byes count as balls but are not charged to the bowler.
+- **Free hits.** A reminder appears after a no ball and stays through any wides or further no balls. Only the dismissals allowed on a free hit are offered. It can be switched off for a match.
+- **Wickets.** Record how each batter was out, the fielder and any completed runs. The time is taken when you tap **Out**, and a timer shows how long ago the last wicket fell.
+- **Batters and bowlers.** The app follows the strike, and keeps runs and balls for batters and overs, maidens, runs and wickets for bowlers.
+- **The less common things.** 5-run penalties to either side, batters retiring or timed out, and two bowlers sharing an over.
+- **Any match length.** Set the overs per innings, and change them mid-match if play is shortened. The maximum per bowler defaults to a fifth of the overs, rounded up.
+- **Match times.** The start is recorded on the first ball. Record the finish and any breaks with one tap, and edit any of them.
+- **Undo and corrections.** Undo recent changes, or tap any over to change, add or delete a ball. Later totals update themselves.
+- **Warnings, not blocks.** The app flags a bowler over their limit or bowling consecutive overs, but the umpire decides.
 - **Works offline.** Matches are saved on the phone after every change. There are no accounts and no server.
 - **Sharing.** Send the scorecard as text through the phone's share menu.
 
 ## Using the app
 
-1. Tap **New match**. Enter the teams, date, overs and toss.
-2. Tap **Record start** when play begins.
-3. After each over, tap **End over**. Enter the team's total score and choose the bowler. For a new bowler, type a name or number and tap **Add**.
-4. When a wicket falls, tap **Wicket** straight away. The time is taken when you tap, so you can fill in the score and ball afterwards.
-5. Use the tabs at the top to switch innings.
-6. Tap **Record finish** at the end of the innings, and **Share** to send the scorecard.
+1. Tap **New match**. Enter the teams, date, overs, toss and whether free hits apply.
+2. Enter the two batters and the bowler. Type a name or number, or tap **Add** to use "Batter 1", "Bowler 1" and so on. You can rename them later on the **Card** tab.
+3. After each ball, tap what happened. For an extra, tap **Wide**, **No ball**, **Byes** or **Leg byes**, then the runs.
+4. When a wicket falls, tap **Out** straight away, because that sets the time. Then choose how.
+5. After six legal balls, **End over** turns green. Tap it, then choose the next bowler.
+6. At the end of the innings, open the **Card** tab and tap **Record finish**. Use the tabs at the top to switch innings.
+
+How each ball counts:
+
+| Ball | Added to the score | Counts as one of six | Charged to the bowler |
+|---|---|---|---|
+| Dot or runs | The runs | Yes | Yes |
+| Wide | 1, plus any runs | No | Yes |
+| No ball | 1, plus any runs | No | Yes, except byes and leg byes |
+| Bye or leg bye | The runs | Yes | No |
 
 | To do this | Do this |
 |---|---|
-| Correct an over, wicket or bowler | Tap it on the scorecard |
-| Record an over cut short | Choose fewer than 6 under **Balls bowled**; use **Finish over** if play resumes |
-| Shorten the match | Tap **Change overs**. Changing the first innings also changes the second, unless it has begun |
-| Fix the teams, date or toss | Tap **Details**. Correcting the toss also swaps who bats first |
+| Correct a ball in this over | Tap it in the row above the pad |
+| Correct an earlier over | On **Card**, tap the over, then the ball |
+| Correct who is on strike | Tap **Swap** |
+| Give penalty runs, retire a batter, or change bowler mid-over | Tap **More** |
+| Catch up after losing track | Tap **More**, enter the team score and the balls bowled, then **Fill in the gap** |
+| End an over early, or after a miscount | Tap **End over** at any time |
+| Go back to an over you ended | Tap **Undo**, or on **Card** tap the over, then **Reopen this over** |
+| Shorten the match | On **Card**, tap **Change overs**. Changing the first innings also changes the second, unless it has begun |
+| Fix the teams, date, toss or free hits | On **Card**, tap **Match details**. Correcting the toss also swaps who bats first |
 
-The app warns you when:
-
-- a bowler goes over their limit
-- a bowler bowls consecutive overs
-- the score is lower than an earlier one, or higher than a later one
-- a wicket is out of order
+In the row of balls, `•` is a dot ball, `Wd+1` a wide with a run, `Nb` a no ball, `2lb` two leg byes, `W` a wicket, `1W` a run out after one run, `P5` penalty runs and `?12` runs filled in after losing track.
 
 ## Setup
 
@@ -121,7 +133,10 @@ With a free Apple account, the app stops opening after 7 days. Install it again 
 |---|---|
 | `App.tsx` | Match list, moving between screens, saving and loading |
 | `src/Setup.tsx` | Form for a new match, also used to edit match details |
-| `src/Scorecard.tsx` | The scorecard, and the sheets for overs, wickets, bowlers and limits |
+| `src/Scorecard.tsx` | One match: tabs, score, undo, and which screen or sheet is open |
+| `src/ScorePad.tsx` | The scoring screen: batters, bowler, this over and the pad |
+| `src/Card.tsx` | The full scorecard |
+| `src/sheets.tsx` | Forms for wickets, balls, overs, names, limits and **More** |
 | `src/scoring.ts` | Match data types and all scoring rules, with no user interface code |
 | `src/ui.tsx` | Shared buttons, fields, time pickers and colours |
 | `src/scoring.test.mjs` | Tests for `scoring.ts` |
@@ -137,20 +152,35 @@ Each match is saved as JSON under the key `match:<id>`, using `expo-sqlite`'s ke
 
 ```jsonc
 {
+  "v": 2,
   "id": "1767000000000",
   "teams": ["Reds", "Blues"],
   "date": 1767000000000,
   "tossWonBy": 0,             // index into teams
   "elected": "bat",           // or "bowl"
+  "freeHits": true,
   "innings": [
     {
       "batting": 0,           // index into teams
       "maxOvers": 20,
       "maxPerBowler": 4,
-      "bowlers": ["Khan", "Patel"],
-      "overs": [{ "bowler": 0, "total": 7, "balls": 6 }],
-      "wickets": [{ "score": 9, "over": 1, "ball": 3, "time": 1767000600000 }],
-      "start": 1767000000000, // null until recorded
+      "bowlers": ["Khan"],
+      "batters": ["Patel", "Smith"],
+      "striker": 0,           // index into batters, or null
+      "nonStriker": 1,
+      "overs": [{
+        "bowler": 0,          // whoever is bowling now
+        "done": false,        // true once the umpire ends the over
+        "balls": [
+          { "kind": "bat", "runs": 4, "bowler": 0, "batter": 0 },
+          { "kind": "wide", "runs": 1, "bowler": 0, "batter": 0 },
+          { "kind": "bat", "runs": 0, "bowler": 0, "batter": 1,
+            "wicket": { "how": "caught", "out": 1, "fielder": "Jones", "time": 1767000600000 } }
+        ]
+      }],
+      "penaltyBefore": 0,     // penalty runs won while fielding
+      "penaltyAfter": 0,
+      "start": 1767000000000, // null until the first ball
       "finish": null,
       "breaks": [{ "start": 1767001800000, "end": null }]
     }
@@ -159,18 +189,22 @@ Each match is saved as JSON under the key `match:<id>`, using `expo-sqlite`'s ke
 }
 ```
 
-- `overs[].total` is the **team's score when the over ended**, not the runs from that over.
-- `overs[].balls` below 6 means a part over.
-- `wickets[].over` counts **completed** overs, so `over: 1, ball: 3` is shown as 1.3.
+- `kind` is `bat`, `wide`, `bye` or `legbye` for a delivery. `penalty`, `none` (a batter leaving between balls) and `missed` (balls the umpire lost track of) are not deliveries.
+- `runs` leaves out the automatic run for a wide or no ball. A no ball has `"noBall": true`.
+- Each ball keeps its own bowler, so an over can be shared.
 
-Matches already on people's phones use this structure. If you change it, make sure the app can still open older matches.
+Matches saved by the first version have no `v` and store only over totals. `upgrade` in `scoring.ts` converts them when the app opens. The first version cannot open matches saved by this one.
+
+If you change this structure, raise `v` and extend `upgrade`, because people have matches on their phones.
 
 ### Calculated values
 
-These are worked out from the data and never stored:
+Everything except the balls, names and times is worked out and never stored, including:
 
-- **Runs in an over:** its total minus the previous over's total. Byes, penalties and other extras in that over are included, so this is not a bowler's official figure.
-- **Score and overs bowled:** taken from the latest over or wicket, whichever is further on.
+- **Score and overs:** added up from the balls. An over the umpire has ended counts as one, even if it was miscounted.
+- **Strike:** changes on odd runs and at the end of each over. The current strikers are stored, so **Swap** can correct them.
+- **Bowler's figures:** leave out byes, leg byes and penalties. Run outs are not credited to the bowler.
+- **Maidens:** six legal balls by one bowler with nothing charged to them.
 - **Suggested bowler:** whoever bowled the over before last, if they have overs left.
 - **Minutes between wickets:** the difference between the displayed times, ignoring seconds. Breaks are not subtracted.
 
@@ -189,7 +223,10 @@ The tests cover the scoring rules. The screens have no automated tests, so check
 ## Known limits
 
 - Matches exist only on the phone. There is no backup, so deleting the app or losing the phone loses them.
-- An over has one bowler, so an over shared after an injury cannot be split.
+- After a run out or a catch, check who is on strike. The app cannot know whether the batters crossed, so use **Swap** if it is wrong.
+- Correcting an earlier ball does not change who is on strike now, or who faced the balls after it.
+- An over shared by two bowlers counts as one of each bowler's allowed overs.
+- The app does not work out the target or the result.
 - Undo history clears when you leave the scorecard.
 - The wicket timer does not sound an alert, because time limits vary between competitions.
 - Android has not been tested. The code is meant to support it, but nobody has run it there yet.

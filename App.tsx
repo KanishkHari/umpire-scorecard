@@ -5,7 +5,7 @@ import { Alert, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } fro
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Scorecard } from './src/Scorecard';
 import { Setup } from './src/Setup';
-import { formatDate, oversText, score, type Match } from './src/scoring';
+import { formatDate, oversText, score, upgrade, wickets, type Match } from './src/scoring';
 import { Button, colors } from './src/ui';
 
 type Screen = { name: 'list' | 'new' } | { name: 'card' | 'details'; id: string };
@@ -15,7 +15,7 @@ const PREFIX = 'match:';
 const loadMatches = (): Match[] =>
   Storage.getAllKeysSync()
     .filter((key) => key.startsWith(PREFIX))
-    .map((key) => JSON.parse(Storage.getItemSync(key)!));
+    .map((key) => upgrade(JSON.parse(Storage.getItemSync(key)!)));
 
 export default function App() {
   const [matches, setMatches] = useState(loadMatches);
@@ -85,7 +85,7 @@ export default function App() {
                   <Text style={s.muted}>{formatDate(m.date)}</Text>
                   {m.innings.map((inn, i) => (
                     <Text key={i} style={s.body}>
-                      {m.teams[inn.batting]}: {score(inn)} for {inn.wickets.length} in {oversText(inn)}
+                      {m.teams[inn.batting]}: {score(inn)} for {wickets(inn).length} in {oversText(inn)}
                     </Text>
                   ))}
                 </Pressable>
