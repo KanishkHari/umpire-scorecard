@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import {
   addBall, allowedDismissals, availableBatters, ballLabel, batting, bowlerWarnings, bowling, changeOverBowler,
   defaultMaxPerBowler, editBall, editSetup, endOver, extras, formatElapsed, inningsOver, isFreeHit, minutesSincePrevious,
-  nearestDay, newMatch, oversText, overBalls, overTotals, penaltyToFielders, reopenOver, score, setBowler, setLimits,
-  setOverTotal, suggestedBowler, summary, upgrade, wickets,
+  nearestDay, newMatch, readBackup, oversText, overBalls, overTotals, penaltyToFielders, reopenOver, score, setBowler, setLimits,
+  setOverTotal, suggestedBowler, summary, upgrade, wickets, writeBackup,
 } from './scoring.ts';
 
 const setup = { teams: ['Reds', 'Blues'], date: 0, tossWonBy: 0, elected: 'bowl', freeHits: true };
@@ -231,4 +231,45 @@ test('summary', () => {
   for (const part of ['Blues: 8 for 1 in 1 overs', 'Dee: 4 (6), b Ali', 'Extras: 4 (1 wd, 1 nb, 2 b)', 'Ali: 0.5-0-6-1', '1. Ali: • Nb+4 Wd 2b • • W = 8', '1-8 Dee (0.5 ov'])
     assert.ok(text.includes(part), `${part}\n---\n${text}`);
   assert.ok(!text.includes('Reds: '));
+});
+
+test('a backup reads back exactly, and bad files are refused', () => {
+  const m = match();
+  let inn = out(bowl(setBowler(ready(), 0), '1 nb+4 wd 2b'), 'caught', { wicket: { fielder: 'Gus' } }, 5);
+  inn = setOverTotal({ ...inn, striker: 2, breaks: [{ start: 1, end: null, reason: 'Rain' }] }, 20, 6);
+  m.innings[0] = addBall(inn, { kind: 'none', runs: 0, bowler: null, batter: null, wicket: { how: 'retired hurt', out: 2, time: 9 } });
+  const text = writeBackup([m]);
+  assert.deepEqual(JSON.parse(writeBackup(readBackup(text))), JSON.parse(text));
+  assert.equal(readBackup(writeBackup([m, m])).length, 1);
+  assert.deepEqual(readBackup(writeBackup([])), []);
+
+  for (const bad of ['', 'hello', 'null', '[]', '{}', '{"app":"other","matches":[]}']) assert.throws(() => readBackup(bad), /not an Umpire/);
+  assert.throws(() => readBackup(writeBackup([{ ...m, v: 3 }])), /newer version/);
+
+  // Removing or spoiling any single required value must be caught.
+  const mayBeMissing = ['noBall', 'balls', 'fielder', 'reason', 'at'];
+  const paths = [];
+  const walk = (x, path) => Object.entries(x).forEach(([k, v]) => {
+    paths.push([...path, k]);
+    if (v && typeof v === 'object') walk(v, [...path, k]);
+  });
+  const clean = JSON.parse(text).matches[0];
+  walk(clean, []);
+  for (const path of paths) {
+    for (const bad of [undefined, { odd: 1 }, -1.5]) {
+      const copy = structuredClone(clean);
+      const last = path.at(-1);
+      path.slice(0, -1).reduce((x, k) => x[k], copy)[last] = bad;
+      if (bad === undefined && (mayBeMissing.includes(last) || last === 'wicket')) continue;
+      if (bad === -1.5 && ['date', 'start', 'end', 'finish', 'time'].includes(last)) continue;
+      assert.throws(() => readBackup(writeBackup([copy])), /damaged/, `${path.join('.')} = ${JSON.stringify(bad)}`);
+    }
+  }
+});
+
+test('converted version 1 matches can be exported', () => {
+  const old = { batting: 0, maxOvers: 20, maxPerBowler: 4, bowlers: ['Khan'], start: null, finish: null, breaks: [],
+    overs: [{ bowler: 0, total: 7, balls: 6 }, { bowler: 0, total: 5, balls: 6 }], wickets: [{ score: 6, over: 0, ball: 4, time: 1 }] };
+  const m = upgrade({ id: 'old', teams: ['A', 'B'], date: 0, tossWonBy: 0, elected: 'bat', innings: [old, { ...old, batting: 1 }] });
+  assert.equal(readBackup(writeBackup([m])).length, 1);
 });

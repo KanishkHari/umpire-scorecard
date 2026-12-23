@@ -1,12 +1,12 @@
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import {
   addBall, availableBatters, ballLabel, batting, bowlerWarnings, bowling, describeBall, endOver, inningsOver, isFreeHit,
   overBalls, setBatter, setBowler, suggestedBowler, swapEnds,
   type Ball, type BallKind, type Innings, type Match,
 } from './scoring';
-import { Button, colors, Field, Warnings } from './ui';
+import { Button, makeStyles, Field, Warnings } from './ui';
 
 type Extra = 'wide' | 'noball' | 'bye' | 'legbye';
 type Props = {
@@ -34,6 +34,7 @@ const feel = {
 const extraNames: Record<Extra, string> = { wide: 'Wide', noball: 'No ball', bye: 'Byes', legbye: 'Leg byes' };
 
 export function ScorePad({ match, inn, other, canUndo, onUndo, onChange, onOut, onMore, onBall }: Props) {
+  const { s, colors } = useStyles();
   const [extra, setExtra] = useState<Extra | null>(null);
   const [noBallFrom, setNoBallFrom] = useState<BallKind>('bat');
 
@@ -185,6 +186,7 @@ export function ScorePad({ match, inn, other, canUndo, onUndo, onChange, onOut, 
 }
 
 function Batter({ inn, index, facing }: { inn: Innings; index: number | null; facing?: boolean }) {
+  const { s, colors } = useStyles();
   const stats = index === null ? null : batting(inn, index);
   return (
     <View accessible accessibilityLabel={index === null || !stats ? 'No batter' : `${inn.batters[index]}, ${stats.runs} from ${stats.balls} balls${facing ? ', facing' : ''}`} style={s.line}>
@@ -196,6 +198,7 @@ function Batter({ inn, index, facing }: { inn: Innings; index: number | null; fa
 }
 
 function Figures({ inn, bowler }: { inn: Innings; bowler: number }) {
+  const { s } = useStyles();
   const f = bowling(inn, bowler);
   return (
     <Text accessibilityLabel={`${f.text} overs, ${f.maidens} maidens, ${f.runs} runs, ${f.wickets} wickets`} style={s.figures}>
@@ -207,6 +210,7 @@ function Figures({ inn, bowler }: { inn: Innings; bowler: number }) {
 type KeyProps = { label: string; spoken?: string; onPress: () => void; small?: boolean; wide?: boolean; danger?: boolean; selected?: boolean };
 
 function Key({ label, spoken, onPress, small, wide, danger, selected }: KeyProps) {
+  const { s, colors } = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -235,6 +239,7 @@ type PickerProps = {
 
 /** Picks someone already on the list, or adds them. Anyone with a warning needs a second tap. */
 function Picker({ title, names, options, known, placeholder, suggested, detail, warnings, onPick }: PickerProps) {
+  const { s } = useStyles();
   const [name, setName] = useState('');
   const [checking, setChecking] = useState<number | null>(null);
   const pick = (i: number) => (warnings?.(i).length ? setChecking(i) : onPick(names, i));
@@ -270,7 +275,7 @@ function Picker({ title, names, options, known, placeholder, suggested, detail, 
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   page: { padding: 12, gap: 10 },
   panel: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
   line: { flexDirection: 'row', alignItems: 'center', minHeight: 32 },
@@ -296,4 +301,4 @@ const s = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   actions: { flexDirection: 'row', gap: 6, padding: 10, borderTopWidth: 1, borderColor: colors.line },
-});
+}));

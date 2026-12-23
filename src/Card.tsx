@@ -1,9 +1,9 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import {
   batting, bowling, extrasText, formatTime, minutesSincePrevious, overBalls, overTotals, wickets,
   type Innings,
 } from './scoring';
-import { Button, Choice, colors, Field, Stamp } from './ui';
+import { Button, Choice, makeStyles, Field, Stamp } from './ui';
 
 type Props = {
   inn: Innings;
@@ -19,6 +19,7 @@ const breakReasons = ['Drinks', 'Rain', 'Bad light', 'Injury'].map((r) => ({ val
 
 /** The full scorecard. Everything on it can be tapped to correct it. */
 export function Card({ inn, onChange, onLimits, onOver, onName, onDetails, onShare }: Props) {
+  const { s, colors } = useStyles();
   const totals = overTotals(inn);
   const fell = wickets(inn);
   const bowlers = inn.bowlers.map((name, index) => ({ name, index, ...bowling(inn, index) })).filter((b) => b.overs.length > 0);
@@ -149,7 +150,7 @@ export function Card({ inn, onChange, onLimits, onOver, onName, onDetails, onSha
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   page: { padding: 12, gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   section: { gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
@@ -166,4 +167,4 @@ const s = StyleSheet.create({
   bowlerName: { width: 104, minHeight: 48, justifyContent: 'center' },
   boxes: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   box: { width: 50, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 6, borderColor: colors.line },
-});
+}));

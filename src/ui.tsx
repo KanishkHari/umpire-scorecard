@@ -1,27 +1,46 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import type { ReactNode } from 'react';
 import {
-  DynamicColorIOS, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
-  type ColorValue, type TextInputProps,
+  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View,
+  type TextInputProps, type TextStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatDate, formatTime, nearestDay } from './scoring';
 
-// shortcut: Android always gets the light colours, add a themed equivalent when Android is supported.
-const themed = (light: string, dark: string): ColorValue => (Platform.OS === 'ios' ? DynamicColorIOS({ light, dark }) : light);
-
-export const colors = {
-  paper: themed('#FDF3E7', '#141311'),
-  card: themed('#FFFFFF', '#23211E'),
-  ink: themed('#1A1A1A', '#F4EFE8'),
-  muted: themed('#5F5A54', '#B5ADA3'),
-  line: themed('#CDBFAE', '#4A453E'),
-  accent: themed('#14532D', '#7CCB98'),
-  danger: themed('#A61B1B', '#FF9A90'),
-  extra: themed('#FBE3B5', '#5A4316'),
-  /** Text on top of ink, accent or danger. */
-  onFill: themed('#FFFFFF', '#141311'),
+// Chosen here rather than with DynamicColorIOS, which draws borders in the phone's theme even when the app is set to the other one.
+// onFill is for text on top of ink, accent or danger.
+const palettes = {
+  light: {
+    paper: '#FDF3E7',
+    card: '#FFFFFF',
+    ink: '#1A1A1A',
+    muted: '#5F5A54',
+    line: '#CDBFAE',
+    accent: '#14532D',
+    danger: '#A61B1B',
+    extra: '#FBE3B5',
+    onFill: '#FFFFFF',
+  },
+  dark: {
+    paper: '#141311',
+    card: '#23211E',
+    ink: '#F4EFE8',
+    muted: '#B5ADA3',
+    line: '#4A453E',
+    accent: '#7CCB98',
+    danger: '#FF9A90',
+    extra: '#5A4316',
+    onFill: '#141311',
+  },
 };
+
+export function makeStyles<T extends Record<string, TextStyle>>(make: (colors: typeof palettes.light) => T) {
+  const themes = {
+    light: { colors: palettes.light, s: StyleSheet.create(make(palettes.light)) },
+    dark: { colors: palettes.dark, s: StyleSheet.create(make(palettes.dark)) },
+  };
+  return () => themes[useColorScheme() === 'dark' ? 'dark' : 'light'];
+}
 
 /** Whole number typed by the user, or null if it is not one. */
 export const parseWhole = (text: string) => (/^\d{1,4}$/.test(text.trim()) ? Number(text) : null);
@@ -35,6 +54,7 @@ type ButtonProps = {
 };
 
 export function Button({ label, onPress, kind = 'primary', disabled, grow }: ButtonProps) {
+  const { s, colors } = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -56,6 +76,7 @@ export function Button({ label, onPress, kind = 'primary', disabled, grow }: But
 }
 
 export function Field({ label, ...input }: { label: string } & TextInputProps) {
+  const { s, colors } = useStyles();
   return (
     <View style={s.field}>
       <Text style={s.label}>{label}</Text>
@@ -72,6 +93,7 @@ type ChoiceProps<T> = {
 };
 
 export function Choice<T extends string | number>({ label, options, value, onChange }: ChoiceProps<T>) {
+  const { s, colors } = useStyles();
   return (
     <View style={s.field}>
       <Text style={s.label}>{label}</Text>
@@ -113,6 +135,7 @@ type StampProps = { label: string; value: number | null; onChange: (value: numbe
 
 /** A time recorded with one tap, then editable. */
 export function Stamp({ label, value, onChange }: StampProps) {
+  const { s } = useStyles();
   return (
     <View style={s.stamp}>
       <Text style={[s.label, { flex: 1 }]}>{label}</Text>
@@ -131,6 +154,7 @@ export function Stamp({ label, value, onChange }: StampProps) {
 }
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const { s } = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
@@ -150,12 +174,13 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 }
 
 export function Warnings({ items }: { items: string[] }) {
+  const { s } = useStyles();
   return items.map((text) => (
     <Text key={text} accessibilityRole="alert" style={s.warning}>⚠ {text}</Text>
   ));
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   button: {
     minHeight: 48, paddingHorizontal: 16, borderRadius: 10, borderWidth: 1, borderColor: colors.line,
     backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center',
@@ -180,4 +205,4 @@ const s = StyleSheet.create({
   sheet: { maxHeight: '100%', padding: 16, gap: 10, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: colors.paper },
   title: { flex: 1, fontSize: 22, fontWeight: '700', color: colors.ink },
   warning: { fontSize: 15, fontWeight: '600', color: colors.danger },
-});
+}));

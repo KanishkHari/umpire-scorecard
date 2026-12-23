@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, Text, View } from 'react-native';
 import { Card } from './Card';
 import { ScorePad } from './ScorePad';
 import {
@@ -8,7 +8,7 @@ import {
   type Innings, type Match,
 } from './scoring';
 import { BallForm, LimitsForm, MoreForm, NameForm, OverForm } from './sheets';
-import { Button, colors, Sheet } from './ui';
+import { Button, makeStyles, Sheet } from './ui';
 
 type Open =
   | { sheet: 'out' | 'more' | 'limits' }
@@ -21,6 +21,7 @@ type Props = { match: Match; onChange: (match: Match) => void; onBack: () => voi
 const hasBalls = (inn: Innings) => inn.overs.some((o) => o.balls.length > 0);
 
 export function Scorecard({ match, onChange, onBack, onEditSetup }: Props) {
+  const { s } = useStyles();
   const [tab, setTab] = useState<0 | 1>(match.innings[1].overs.length || match.innings[0].finish !== null ? 1 : 0);
   const [view, setView] = useState<'score' | 'card'>('score');
   const [open, setOpen] = useState<Open | null>(null);
@@ -160,6 +161,7 @@ export function Scorecard({ match, onChange, onBack, onEditSetup }: Props) {
 }
 
 function Tab({ label, selected, grow, onPress }: { label: string; selected: boolean; grow?: boolean; onPress: () => void }) {
+  const { s, colors } = useStyles();
   return (
     <Pressable accessibilityRole="tab" accessibilityState={{ selected }} onPress={onPress} style={[s.tab, grow && { flex: 1 }, selected && s.tabOn]}>
       <Text numberOfLines={1} style={[s.tabText, selected && { color: colors.onFill }]}>{label}</Text>
@@ -168,6 +170,7 @@ function Tab({ label, selected, grow, onPress }: { label: string; selected: bool
 }
 
 function SinceWicket({ from }: { from: number }) {
+  const { s } = useStyles();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -181,7 +184,7 @@ function SinceWicket({ from }: { from: number }) {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingBottom: 8 },
   tab: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center', borderRadius: 10, borderWidth: 1, borderColor: colors.line },
   tabOn: { backgroundColor: colors.ink, borderColor: colors.ink },
@@ -191,4 +194,4 @@ const s = StyleSheet.create({
   timer: { fontSize: 28, fontWeight: '700', color: colors.accent, fontVariant: ['tabular-nums'] },
   body: { fontSize: 16, color: colors.ink },
   small: { fontSize: 13, color: colors.muted },
-});
+}));

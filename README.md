@@ -30,10 +30,11 @@ Nothing is published live: matches stay on the phone unless you share them.
 - **The less common things.** 5-run penalties to either side, batters retiring or timed out, and two bowlers sharing an over.
 - **Any match length.** Set the overs per innings, and change them mid-match if play is shortened. The maximum per bowler defaults to a fifth of the overs, rounded up.
 - **Match times.** The start is recorded on the first ball. Record the finish and any breaks with one tap, and edit any of them. Each break can have a reason, such as rain or drinks.
-- **Dark mode.** Follows the phone's light or dark setting.
+- **Dark mode.** Follows the phone, or choose **Light** or **Dark** under **Appearance** at the bottom of the match list.
 - **Undo and corrections.** Undo recent changes, or tap any over to change, add or delete a ball. Later totals update themselves.
 - **Warnings, not blocks.** The app flags a bowler over their limit or bowling consecutive overs, but the umpire decides.
 - **Works offline.** Matches are saved on the phone after every change. There are no accounts and no server.
+- **Export and import.** **Export all** saves every match to one file you can keep in Files, AirDrop or email. **Import** adds the matches from that file, and asks before replacing any that differ.
 - **Sharing.** Send the scorecard as text through the phone's share menu.
 
 ## Using the app
@@ -224,14 +225,14 @@ The tests cover the scoring rules. The screens have no automated tests, so check
 
 ## Known limits
 
-- Matches exist only on the phone. There is no backup, so deleting the app or losing the phone loses them.
+- Matches exist only on the phone. Deleting the app or losing the phone loses any you have not exported.
+- Export is iPhone only for now.
 - After a run out or a catch, check who is on strike. The app cannot know whether the batters crossed, so use **Swap** if it is wrong.
 - Correcting an earlier ball does not change who is on strike now, or who faced the balls after it.
 - An over shared by two bowlers counts as one of each bowler's allowed overs.
 - The app does not work out the target or the result.
 - Undo history clears when you leave the scorecard.
 - The wicket timer does not sound an alert, because time limits vary between competitions.
-- Dark mode is iPhone only for now.
 - Android has not been tested. The code is meant to support it, but nobody has run it there yet.
 - The app icon is still Expo's default.
 

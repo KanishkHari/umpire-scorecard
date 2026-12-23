@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import {
   allowedDismissals, ballLabel, ballRuns, canScoreRuns, defaultMaxPerBowler, describeBall, isDelivery, isFreeHit,
   overBalls, overRuns, overTotals,
   type Ball, type BallKind, type How, type Innings, type Match,
 } from './scoring';
-import { Button, Choice, colors, Field, parseWhole, Warnings, When } from './ui';
+import { Button, Choice, makeStyles, Field, parseWhole, Warnings, When } from './ui';
 
 const numbers = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => ({ value: from + i, label: String(from + i) }));
@@ -27,6 +27,7 @@ type BallFormProps = {
 };
 
 export function BallForm({ match, inn, over, index, ball, isWicket, onSave, onDelete }: BallFormProps) {
+  const { s } = useStyles();
   const [openedAt] = useState(Date.now); // a wicket is timed from the tap on Out, not from Save
   const [type, setType] = useState<'normal' | 'wide' | 'noball'>(ball?.noBall ? 'noball' : ball?.kind === 'wide' ? 'wide' : 'normal');
   const [runs, setRuns] = useState(ball?.runs ?? 0);
@@ -115,6 +116,7 @@ export function BallForm({ match, inn, over, index, ball, isWicket, onSave, onDe
 }
 
 function TimeRow({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+  const { s } = useStyles();
   return (
     <View style={s.row}>
       <Text style={[s.strong, { flex: 1 }]}>Time</Text>
@@ -133,6 +135,7 @@ type OverFormProps = {
 };
 
 export function OverForm({ inn, over, onBall, onBowler, onReopen, onDelete }: OverFormProps) {
+  const { s } = useStyles();
   const o = inn.overs[over];
   const isLast = over === inn.overs.length - 1;
   return (
@@ -169,6 +172,7 @@ type MoreFormProps = {
 
 /** The less common things: penalties, batters leaving, sharing an over and losing track. */
 export function MoreForm({ inn, teams, onEvent, onFieldingPenalty, onTimedOut, onChangeBowler, onOverTotal }: MoreFormProps) {
+  const { s } = useStyles();
   const over = inn.overs[inn.overs.length - 1];
   const before = overTotals(inn).at(-2) ?? inn.penaltyBefore;
   const [name, setName] = useState('');
@@ -235,6 +239,7 @@ export function NameForm({ name, onSave }: { name: string; onSave: (name: string
 type LimitsFormProps = { inn: Innings; first: boolean; onSave: (overs: number, limit: number) => void };
 
 export function LimitsForm({ inn, first, onSave }: LimitsFormProps) {
+  const { s } = useStyles();
   const [oversInput, setOversInput] = useState(String(inn.maxOvers));
   const [limitInput, setLimitInput] = useState(String(inn.maxPerBowler));
   const overs = parseWhole(oversInput);
@@ -257,11 +262,11 @@ export function LimitsForm({ inn, first, onSave }: LimitsFormProps) {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   body: { fontSize: 16, color: colors.ink },
   strong: { fontSize: 17, fontWeight: '700', color: colors.ink },
   heading: { fontSize: 18, fontWeight: '700', color: colors.ink, marginTop: 6 },
   freeHit: { fontSize: 17, fontWeight: '800', color: colors.danger },
   ball: { flexDirection: 'row', alignItems: 'center', minHeight: 48, borderBottomWidth: 1, borderColor: colors.line },
-});
+}));

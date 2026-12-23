@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { defaultMaxPerBowler, editSetup, newMatch, type Match } from './scoring';
-import { Button, Choice, colors, Field, parseWhole, When } from './ui';
+import { Button, Choice, makeStyles, Field, parseWhole, When } from './ui';
 
 type Props = { match?: Match; onSave: (match: Match) => void; onCancel: () => void };
 
 export function Setup({ match, onSave, onCancel }: Props) {
+  const { s } = useStyles();
   const [teamA, setTeamA] = useState(match?.teams[0] ?? '');
   const [teamB, setTeamB] = useState(match?.teams[1] ?? '');
   const [date, setDate] = useState(match?.date ?? Date.now());
@@ -73,9 +74,9 @@ export function Setup({ match, onSave, onCancel }: Props) {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   page: { padding: 16, gap: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { flex: 1, fontSize: 28, fontWeight: '700', color: colors.ink },
   label: { fontSize: 15, fontWeight: '600', color: colors.muted },
-});
+}));

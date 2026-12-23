@@ -4,11 +4,14 @@
  * What happened. `wide`, `bye` and `legbye` say where `runs` came from. The last three are not deliveries:
  * `penalty` runs, `none` for a batter leaving between balls, and `missed` for balls the umpire lost track of.
  */
-export type BallKind = 'bat' | 'wide' | 'bye' | 'legbye' | 'penalty' | 'none' | 'missed';
+const kinds = ['bat', 'wide', 'bye', 'legbye', 'penalty', 'none', 'missed'] as const;
+export type BallKind = (typeof kinds)[number];
 
-export type How =
-  | 'bowled' | 'caught' | 'lbw' | 'run out' | 'stumped' | 'hit wicket' | 'obstructing the field' | 'hit the ball twice'
-  | 'timed out' | 'retired out' | 'retired hurt' | 'unknown';
+const hows = [
+  'bowled', 'caught', 'lbw', 'run out', 'stumped', 'hit wicket', 'obstructing the field', 'hit the ball twice',
+  'timed out', 'retired out', 'retired hurt', 'unknown',
+] as const;
+export type How = (typeof hows)[number];
 
 /** `at` is only on wickets from version 1 matches, which stored the position instead of the ball. */
 export type Dismissal = {
@@ -411,6 +414,53 @@ export function upgrade(saved: Match | OldMatch): Match {
   const [a, b] = saved.innings;
   return { ...saved, v: 2, freeHits: true, innings: [upgradeInnings(a), upgradeInnings(b)] };
 }
+
+// ---------- Backup files ----------
+
+const APP = 'umpire-scorecard';
+
+export const writeBackup = (matches: Match[]) => JSON.stringify({ app: APP, matches });
+
+/** Reads a backup file, or throws a message for the umpire. Checks everything: a bad match would crash the app on opening. */
+export function readBackup(text: string): Match[] {
+  let file: any;
+  try {
+    file = JSON.parse(text);
+  } catch {
+    // reported below
+  }
+  if (file?.app !== APP || !Array.isArray(file.matches)) throw new Error('This is not an Umpire Scorecard export.');
+  if (file.matches.some((m: any) => m?.v > 2)) throw new Error('This file was made by a newer version of the app. Update the app first.');
+  if (!file.matches.every(isMatch)) throw new Error('This file is damaged, so nothing was imported.');
+  return [...new Map<string, Match>(file.matches.map((m: Match) => [m.id, m])).values()];
+}
+
+const isText = (x: any) => typeof x === 'string';
+const isWhole = (x: any, min = -9999, max = 9999) => Number.isInteger(x) && x >= min && x <= max;
+const isTime = (x: any) => Number.isFinite(x) && Math.abs(x) <= 8.64e15; // the range of a Date
+const isIndex = (x: any, list: unknown[]) => x === null || isWhole(x, 0, list.length - 1);
+const isList = (x: any, check: (item: any) => boolean) => Array.isArray(x) && x.every(check);
+const optional = (x: any, check: (x: any) => boolean) => x === undefined || check(x);
+
+const isMatch = (m: any) =>
+  m?.v === 2 && isText(m.id) && isList(m.teams, isText) && m.teams.length === 2 && isTime(m.date) &&
+  isWhole(m.tossWonBy, 0, 1) && ['bat', 'bowl'].includes(m.elected) && typeof m.freeHits === 'boolean' &&
+  isList(m.innings, isInnings) && m.innings.length === 2;
+
+const isInnings = (i: any) =>
+  isWhole(i?.batting, 0, 1) && isWhole(i.maxOvers, 1) && isWhole(i.maxPerBowler, 1) &&
+  isList(i.bowlers, isText) && isList(i.batters, isText) && isIndex(i.striker, i.batters) && isIndex(i.nonStriker, i.batters) &&
+  isWhole(i.penaltyBefore) && isWhole(i.penaltyAfter) && (i.start === null || isTime(i.start)) && (i.finish === null || isTime(i.finish)) &&
+  isList(i.breaks, (b) => !!b && [b.start, b.end].every((t) => t === null || isTime(t)) && optional(b.reason, isText)) &&
+  isList(i.overs, (o) => isIndex(o?.bowler, i.bowlers) && typeof o.done === 'boolean' && isList(o.balls, (b) => isBall(b, i)));
+
+const isBall = (b: any, i: Innings) =>
+  kinds.includes(b?.kind) && isWhole(b.runs) && optional(b.noBall, (x) => typeof x === 'boolean') && optional(b.balls, isWhole) &&
+  isIndex(b.bowler, i.bowlers) && isIndex(b.batter, i.batters) && (b.kind === 'none' ? isWicket(b.wicket, i) : optional(b.wicket, (w) => isWicket(w, i)));
+
+const isWicket = (w: any, i: Innings) =>
+  hows.includes(w?.how) && isIndex(w.out, i.batters) && optional(w.fielder, isText) && isTime(w.time) &&
+  optional(w.at, (at) => !!at && [at.score, at.over, at.ball].every((n) => isWhole(n)));
 
 // ---------- Text ----------
 

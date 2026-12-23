@@ -1,12 +1,13 @@
+import { File, Paths } from 'expo-file-system';
 import Storage from 'expo-sqlite/kv-store';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Alert, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Appearance, BackHandler, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Scorecard } from './src/Scorecard';
 import { Setup } from './src/Setup';
-import { formatDate, oversText, score, upgrade, wickets, type Match } from './src/scoring';
-import { Button, colors } from './src/ui';
+import { formatDate, oversText, readBackup, score, upgrade, wickets, writeBackup, type Match } from './src/scoring';
+import { Button, Choice, makeStyles } from './src/ui';
 
 type Screen = { name: 'list' | 'new' } | { name: 'card' | 'details'; id: string };
 
@@ -17,7 +18,18 @@ const loadMatches = (): Match[] =>
     .filter((key) => key.startsWith(PREFIX))
     .map((key) => upgrade(JSON.parse(Storage.getItemSync(key)!)));
 
+type Theme = 'unspecified' | 'light' | 'dark';
+
+const loadTheme = (): Theme => {
+  const saved = Storage.getItemSync('theme');
+  return saved === 'light' || saved === 'dark' ? saved : 'unspecified';
+};
+
+Appearance.setColorScheme(loadTheme()); // before the first screen is drawn
+
 export default function App() {
+  const { s } = useStyles();
+  const [theme, setTheme] = useState(loadTheme);
   const [matches, setMatches] = useState(loadMatches);
   const [screen, setScreen] = useState<Screen>({ name: 'list' });
   const match = 'id' in screen ? matches.find((m) => m.id === screen.id) : undefined;
@@ -59,6 +71,64 @@ export default function App() {
       },
     ]);
 
+  // shortcut: iOS only, Android's Share cannot send files; add expo-sharing for the Android version
+  const exportAll = async () => {
+    try {
+      const day = new Date().toLocaleDateString('en-CA'); // 2026-12-31
+      const file = new File(Paths.cache, `Umpire Scorecard ${day}.json`);
+      file.create({ overwrite: true });
+      file.writeSync(writeBackup(matches));
+      await Share.share({ url: file.uri });
+    } catch (error) {
+      Alert.alert('Not exported', String(error));
+    }
+  };
+
+  const importFile = async () => {
+    try {
+      const picked = await File.pickFileAsync({ mimeTypes: ['application/json'] });
+      if (picked.canceled) return;
+      const found = readBackup(picked.result.textSync());
+      const onPhone = new Map(matches.map((m) => [m.id, m]));
+      const added = found.filter((m) => !onPhone.has(m.id));
+      const changed = found.filter((m) => onPhone.has(m.id) && JSON.stringify(onPhone.get(m.id)) !== JSON.stringify(m));
+      if (changed.length === 0) return addMatches(added);
+      Alert.alert(
+        'Replace matches?',
+        `These are already on this phone, but are different in the file:\n\n${changed.map((m) => `${m.teams.join(' vs ')}, ${formatDate(m.date)}`).join('\n')}\n\nReplacing cannot be undone.`,
+        [
+          { text: 'Keep the ones on this phone', onPress: () => addMatches(added) },
+          { text: 'Replace with the file', style: 'destructive', onPress: () => addMatches([...added, ...changed]) },
+          { text: 'Cancel import', style: 'cancel' },
+        ],
+      );
+    } catch (error) {
+      Alert.alert('Not imported', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const addMatches = (list: Match[]) => {
+    if (list.length === 0) return Alert.alert('Nothing imported', 'No matches were added or changed.');
+    const saved: Match[] = [];
+    let problem = '';
+    try {
+      for (const m of list) {
+        Storage.setItemSync(PREFIX + m.id, JSON.stringify(m));
+        saved.push(m);
+      }
+    } catch (error) {
+      problem = `\n\nThe rest could not be saved to this phone.\n\n${error}`;
+    }
+    setMatches((all) => [...all.filter((m) => !saved.some((x) => x.id === m.id)), ...saved]);
+    Alert.alert(problem ? 'Import stopped' : 'Import finished', `Matches imported: ${saved.length}.${problem}`);
+  };
+
+  const changeTheme = (next: Theme) => {
+    Appearance.setColorScheme(next);
+    setTheme(next);
+    Storage.setItemSync('theme', next);
+  };
+
   const saveAndOpen = (m: Match) => {
     save(m);
     setScreen({ name: 'card', id: m.id });
@@ -92,6 +162,16 @@ export default function App() {
                 <Button kind="danger" label="Delete" onPress={() => remove(m)} />
               </View>
             ))}
+            <View style={s.files}>
+              <Button grow kind="plain" label="Export all" disabled={matches.length === 0} onPress={exportAll} />
+              <Button grow kind="plain" label="Import" onPress={importFile} />
+            </View>
+            <Choice
+              label="Appearance"
+              options={[{ value: 'unspecified', label: 'Phone setting' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]}
+              value={theme}
+              onChange={changeTheme}
+            />
           </ScrollView>
         )}
       </SafeAreaView>
@@ -99,7 +179,7 @@ export default function App() {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.paper },
   page: { padding: 16, gap: 14 },
   title: { fontSize: 30, fontWeight: '800', color: colors.ink },
@@ -107,7 +187,8 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 12, borderWidth: 1,
     borderColor: colors.line, backgroundColor: colors.card,
   },
+  files: { flexDirection: 'row', gap: 10 },
   teams: { fontSize: 18, fontWeight: '700', color: colors.ink },
   body: { fontSize: 16, color: colors.ink },
   muted: { fontSize: 15, color: colors.muted },
-});
+}));
