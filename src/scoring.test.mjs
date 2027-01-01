@@ -246,6 +246,9 @@ test('a backup reads back exactly, and bad files are refused', () => {
   for (const bad of ['', 'hello', 'null', '[]', '{}', '{"app":"other","matches":[]}']) assert.throws(() => readBackup(bad), /not an Umpire/);
   assert.throws(() => readBackup(writeBackup([{ ...m, v: 3 }])), /newer version/);
 
+  for (const id of ['', 'm\0', 'm\0x', '\0m', 'm\n', 'a b']) assert.throws(() => readBackup(writeBackup([{ ...m, id }])), /damaged/, JSON.stringify(id));
+  assert.equal(readBackup(writeBackup([{ ...m, id: '1767000000000' }])).length, 1);
+
   // Removing or spoiling any single required value must be caught.
   const mayBeMissing = ['noBall', 'balls', 'fielder', 'reason', 'at'];
   const paths = [];

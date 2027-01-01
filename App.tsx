@@ -15,10 +15,19 @@ const PREFIX = 'match:';
 // Folder that Export opens first on Android. Downloads is no good: Android refuses access to it.
 const DOCUMENTS = 'content://com.android.externalstorage.documents/document/primary%3ADocuments';
 
-const loadMatches = (): Match[] =>
-  Storage.getAllKeysSync()
-    .filter((key) => key.startsWith(PREFIX))
-    .map((key) => upgrade(JSON.parse(Storage.getItemSync(key)!)));
+/** One bad entry must not stop the app from opening, so it is counted and left in storage. */
+const loadMatches = () => {
+  const matches: Match[] = [];
+  let unreadable = 0;
+  for (const key of Storage.getAllKeysSync().filter((k) => k.startsWith(PREFIX))) {
+    try {
+      matches.push(upgrade(JSON.parse(Storage.getItemSync(key)!)));
+    } catch {
+      unreadable++;
+    }
+  }
+  return { matches, unreadable };
+};
 
 type Theme = 'unspecified' | 'light' | 'dark';
 
@@ -32,7 +41,9 @@ Appearance.setColorScheme(loadTheme()); // before the first screen is drawn
 export default function App() {
   const { s } = useStyles();
   const [theme, setTheme] = useState(loadTheme);
-  const [matches, setMatches] = useState(loadMatches);
+  const [loaded] = useState(loadMatches);
+  const [matches, setMatches] = useState(loaded.matches);
+  const [unreadable, setUnreadable] = useState(loaded.unreadable);
   const [screen, setScreen] = useState<Screen>({ name: 'list' });
   const match = 'id' in screen ? matches.find((m) => m.id === screen.id) : undefined;
 
@@ -130,6 +141,7 @@ export default function App() {
       problem = `\n\nThe rest could not be saved to this phone.\n\n${error}`;
     }
     setMatches((all) => [...all.filter((m) => !saved.some((x) => x.id === m.id)), ...saved]);
+    if (unreadable > 0) setUnreadable(loadMatches().unreadable); // the file may have held a good copy
     Alert.alert(problem ? 'Import stopped' : 'Import finished', `Matches imported: ${saved.length}.${problem}`);
   };
 
@@ -159,7 +171,14 @@ export default function App() {
             <ScrollView contentContainerStyle={s.page}>
               <Text accessibilityRole="header" style={s.title}>Umpire Scorecard</Text>
               <Button label="New match" onPress={() => setScreen({ name: 'new' })} />
-              {matches.length === 0 && <Text style={s.body}>No matches yet. They are saved on this phone only.</Text>}
+              {unreadable > 0 && (
+                <Text style={s.body}>
+                  {unreadable === 1
+                    ? '1 match could not be read. It is still on this phone, but Export all leaves it out. Do not delete the app.'
+                    : `${unreadable} matches could not be read. They are still on this phone, but Export all leaves them out. Do not delete the app.`}
+                </Text>
+              )}
+              {matches.length === 0 && unreadable === 0 && <Text style={s.body}>No matches yet. They are saved on this phone only.</Text>}
               {[...matches].sort((a, b) => b.date - a.date).map((m) => (
                 <View key={m.id} style={s.card}>
                   <Pressable accessibilityRole="button" onPress={() => setScreen({ name: 'card', id: m.id })} style={{ flex: 1, gap: 3 }}>

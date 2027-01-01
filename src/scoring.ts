@@ -442,8 +442,11 @@ const isIndex = (x: any, list: unknown[]) => x === null || isWhole(x, 0, list.le
 const isList = (x: any, check: (item: any) => boolean) => Array.isArray(x) && x.every(check);
 const optional = (x: any, check: (x: any) => boolean) => x === undefined || check(x);
 
+// The ID is part of the storage key. Phones cut a key at a null character, so it could name another match or none.
+const isId = (x: any) => isText(x) && /^\w+$/.test(x);
+
 const isMatch = (m: any) =>
-  m?.v === 2 && isText(m.id) && isList(m.teams, isText) && m.teams.length === 2 && isTime(m.date) &&
+  m?.v === 2 && isId(m.id) && isList(m.teams, isText) && m.teams.length === 2 && isTime(m.date) &&
   isWhole(m.tossWonBy, 0, 1) && ['bat', 'bowl'].includes(m.elected) && typeof m.freeHits === 'boolean' &&
   isList(m.innings, isInnings) && m.innings.length === 2;
 

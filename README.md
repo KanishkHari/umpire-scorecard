@@ -35,7 +35,7 @@ Nothing is published live: matches stay on the phone unless you share them.
 - **Undo and corrections.** Undo recent changes, or tap any over to change, add or delete a ball. Later totals update themselves.
 - **Warnings, not blocks.** The app flags a bowler over their limit or bowling consecutive overs, but the umpire decides.
 - **Works offline.** Matches are saved on the phone after every change. There are no accounts and no server.
-- **Export and import.** **Export all** saves every match to one file. On iPhone you choose where to send it, and on Android you choose a folder on the phone. **Import** adds the matches from that file, and asks before replacing any that differ.
+- **Export and import.** **Export all** saves every match to one file. On iPhone you choose where to send it, and on Android you choose a folder on the phone. **Import** adds the matches from that file, and asks before replacing any that differ. A damaged file is refused as a whole. If a saved match cannot be read, the app still opens and says so.
 - **Sharing.** Send the scorecard as text through the phone's share menu.
 
 ## Using the app
@@ -126,6 +126,12 @@ Then start an emulator, or connect a phone with USB debugging on, and run:
 npm run android
 ```
 
+To test the standalone version, which works without the server, run this instead. It is signed with a public test key, so do not use it on a phone that holds real matches:
+
+```bash
+npx expo run:android --variant release
+```
+
 ### From Xcode
 
 Start the server with `npx expo start`, then open the workspace, not the `.xcodeproj`:
@@ -152,23 +158,56 @@ With a free Apple account, the app stops opening after 7 days. Install it again 
 
 ## Installing on an Android phone
 
-1. On the phone, open **Settings → About phone** and tap **Build number** seven times. Then turn on **USB debugging** in **Developer options**.
-2. Connect the phone by cable and allow USB debugging when it asks.
-3. Set `JAVA_HOME` and `ANDROID_HOME` as above, then run:
+Build one installer file, sign it with your private key and send it to the phone. The person opens it there and allows the install, with no computer needed. It needs Android 7 or later, works without your Mac and does not expire.
+
+**Only ever send `dist/Umpire-Scorecard.apk`.** The build also leaves an `app-release.apk` in the `android` folder. That one is signed with a public test key, so anyone could make a fake update for it.
+
+### Create the signing key (once)
+
+This asks you to choose a password. Nothing appears while you type:
 
 ```bash
-npx expo run:android --variant release
+mkdir -p ~/keys && /opt/homebrew/opt/openjdk@17/bin/keytool -genkeypair -storetype PKCS12 -keystore ~/keys/umpire-scorecard.p12 -alias umpire -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Umpire Scorecard"
 ```
 
-To give the app to someone else, build one installer file and send it to them. They open it on their phone and allow the install, with no computer needed:
+**Back up `~/keys/umpire-scorecard.p12` somewhere other than this Mac, and save the password in a password manager.** If you lose either one, you can never update the installed copies again. Never put the key in the project folder or send it to anyone.
+
+### Build, sign and check
+
+Run these from the project folder.
+
+1. Set `JAVA_HOME` and `ANDROID_HOME` as in [On Android](#on-android), then build:
 
 ```bash
 (cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a)
 ```
 
-The file is `android/app/build/outputs/apk/release/app-release.apk`. It needs Android 7 or later.
+2. Sign it. This asks for the key's password. It deletes the previous installer first, so a failed attempt cannot leave an old one there:
 
-This version works without your Mac and does not expire. It is signed with a test key, which is fine for your own phones but not for the Play Store. An app signed with a different key cannot install over it, so export your matches before switching.
+```bash
+mkdir -p dist && rm -f dist/Umpire-Scorecard.apk && JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home ~/Library/Android/sdk/build-tools/37.0.0/apksigner sign --ks ~/keys/umpire-scorecard.p12 --out dist/Umpire-Scorecard.apk android/app/build/outputs/apk/release/app-release.apk
+```
+
+3. Check it before you send it:
+
+```bash
+JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home ~/Library/Android/sdk/build-tools/37.0.0/apksigner verify --print-certs dist/Umpire-Scorecard.apk
+```
+
+Send it only if this says `CN=Umpire Scorecard`. If it says `Android Debug`, the file has the public key.
+
+### Updating a phone
+
+A new installer signed with the same key installs over the old app and keeps its matches.
+
+An app signed with a different key, including any test build, cannot be updated this way. It has to be uninstalled, **which deletes its matches**, so:
+
+1. In the old app, tap **Export all** and choose a folder on the phone.
+2. Still in the old app, tap **Import** and choose that file. Continue only if it says **Nothing imported**, which means the file matches what is on the phone. If the phone has ever imported someone else's file, check the export first, because the new app may refuse it.
+3. Uninstall the old app, install the new one and import the file.
+4. Keep the file until every match appears.
+
+If the old app will not open, do not uninstall it. Install a test build from this Mac over it first (see [On Android](#on-android)), then export.
 
 Android's automatic backup to Google is turned off, so matches stay on the phone.
 
